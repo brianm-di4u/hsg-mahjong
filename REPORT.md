@@ -247,7 +247,7 @@ VISUAL-REPORT.md refer to the previous art.
   | 844×300 | flat | 14 (clipped) | 30 / 19 / 29 / 30 / 19 | 30 / 19 / 26 / 30 / 19 |
 
   The tallest layouts (Islands, Terraces) fill the frame's height and stay at 15–19 px; Zoom (1.35–1.8×) is there for
-  them. Every other size is unchanged: the HUD, status, toolbar, board-area and every control's box and the tile size on
+  them. For comparison, a phone on its side at 915×412 (unchanged) draws 19 / 13 / 21 / 19 / 12 px in 3D Classic. Every other size is unchanged: the HUD, status, toolbar, board-area and every control's box and the tile size on
   the title, layout picker, five boards, pause and settings, in 3D Classic, 3D Tilted and flat, Android on and off, are
   identical to `main` at 412×915, 915×412, 1280×800 and 1440×900.
 - **Not changed:** the first deal's tip "tap Zoom, or turn your phone sideways, for bigger tiles" still shows when tiles
