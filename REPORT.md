@@ -232,7 +232,7 @@ VISUAL-REPORT.md refer to the previous art.
     for both cameras); the side margin is unchanged. The Android 32 px side margin for tiles is not needed there (the
     columns hold the board 236 px from the left edge and 162 px from the right), so `edgeGuardX()` gives 0 in that frame.
   - Buttons keep their sizes: icon buttons 44×44, tools 58×54.
-  - The first-game card uses its compact phone style there (C4-08): 401×118 at 863×256 instead of about 440×150; its
+  - The first-game card uses its compact phone style there (C4-08): 118 px tall at 863×256 instead of about 148; its
     buttons keep their 44 px height.
 - **Measured** (tile width × height in CSS px, Pyramid / Islands / Row / Lake / Terraces, seed 5; height = width × 1.3;
   board area in brackets):
