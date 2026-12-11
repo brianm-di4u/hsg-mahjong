@@ -385,7 +385,7 @@ function create(opts) {
   }
   function fitOrtho() {
     const pad = view.w < 520 ? 4 : 24, asp = view.w / view.h;
-    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * pad / view.h;
+    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * (view.padY != null ? view.padY : pad) / view.h;
     let tx = 0, tz = 0, hh = 10; const cs = corners();
     for (let it = 0; it < 6; it++) {
       placeOrtho(tx, tz, hh);
@@ -404,8 +404,9 @@ function create(opts) {
     camera = view.mode === 'tilted' ? perspCam : orthoCam;
     if (camera === orthoCam) { fitOrtho(); return; }
     const pad = view.w < 520 ? 4 : 24;
-    // view.padX: a wider side margin (CSS px), e.g. to keep tiles out of Android's Back-gesture strips
-    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * pad / view.h;
+    // view.padX: a wider side margin (CSS px), e.g. to keep tiles out of Android's Back-gesture strips; view.padY (CSS px,
+    // null for the default) a top and bottom margin, tighter in a short landscape frame
+    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * (view.padY != null ? view.padY : pad) / view.h;
     const target = new T.Vector3(0, bounds.maxY * 0.3, 0); let dist = 20;
     const cs = corners(); const right = new T.Vector3(), up = new T.Vector3();
     const tanH = Math.tan(camera.fov * Math.PI / 360);

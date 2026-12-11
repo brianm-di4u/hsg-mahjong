@@ -212,5 +212,51 @@ VISUAL-REPORT.md refer to the previous art.
   Back right after a dialog closed is ignored; the guard does not arm on the title or the layout picker and is dropped
   on the title and after a win.
 - **Not changed (seen while measuring):** at 863×256, the site's landscape player frame, the HUD, status strip and
-  toolbar leave the board about 90 px tall, so its tiles are drawn about 8–14 px wide. That is a layout question for
-  that frame, outside this fix.
+  toolbar leave the board about 90 px tall, so its tiles are drawn about 8–14 px wide. Fixed separately: see
+  "Fix: short-landscape layout (2026-12-11)" below.
+
+## Fix: short-landscape layout (2026-12-11)
+
+- **Problem.** The site's landscape player (`/play/mahjong/` on a phone held sideways) gives the game a frame of about
+  863×256 CSS px (844×300 on other phones). The HUD bar (54 px), the status strip (38 px) and the toolbar (70 px) stood
+  above and below the board, leaving it 863×94 (844×138). The 3D board was fitted into that strip with 24 px top and
+  bottom margins, so its tiles were drawn **8 px** wide (8–10 px at 844×300); flat tiles hit their 14 px floor and spilled
+  past the board's top and bottom. All platforms, before and after the Android fix.
+- **Change (`index.html`, `board3d.js`).** Only frames that match `(max-height:340px) and (min-aspect-ratio:2/1)`
+  change (CSS `@media` rule, and `shortLand()` in the script with the same query):
+  - The game screen becomes a three-column grid: the HUD (Menu, Mute, Pause on one row, the board name, the four
+    counters in a row) and the status strip stand in a 212 px column on the left (236 px on Android, whose Menu button and
+    status text keep the 32 px edge guard), the six tools in a two-wide column on the right (138 px, 162 px on Android,
+    Zoom and the other tools keep 32 px from the right edge). The board area takes the full height.
+  - The board fit uses an 8 px top and bottom margin there (flat `layoutBoard`, and a new `view.padY` in `board3d.js`
+    for both cameras); the side margin is unchanged. The Android 32 px side margin for tiles is not needed there (the
+    columns hold the board 236 px from the left edge and 162 px from the right), so `edgeGuardX()` gives 0 in that frame.
+  - Buttons keep their sizes: icon buttons 44×44, tools 58×54.
+  - The first-game card uses its compact phone style there (C4-08): 118 px tall at 863×256 instead of about 148; its
+    buttons keep their 44 px height.
+- **Measured** (tile width × height in CSS px, Pyramid / Islands / Row / Lake / Terraces, seed 5; height = width × 1.3;
+  board area in brackets):
+
+  | frame | renderer | before | after (no Android insets) | after (Android) |
+  |---|---|---|---|---|
+  | 863×256 | 3D Classic | 8 / 8 / 8 / 8 / 8 (863×94) | 22 / 15 / 25 / 22 / 15 (513×256) | 22 / 15 / 25 / 22 / 15 (465×256) |
+  | 863×256 | 3D Tilted | 8 / 8 / 8 / 8 / 8 | 23 / 16 / 26 / 24 / 16 | 23 / 16 / 25 / 24 / 16 |
+  | 863×256 | flat | 14 / 14 / 14 / 14 / 14, clipped | 25 / 16 / 28 / 25 / 16 | 25 / 16 / 27 / 25 / 16 |
+  | 844×300 | 3D Classic | 8 / 8 / 9 / 8 / 8 (844×138) | 26 / 18 / 27 / 27 / 17 (494×300) | 26 / 18 / 24 / 27 / 17 (446×300) |
+  | 844×300 | 3D Tilted | 9 / 8 / 10 / 9 / 8 | 27 / 19 / 26 / 28 / 18 | 27 / 19 / 24 / 28 / 18 |
+  | 844×300 | flat | 14 (clipped) | 30 / 19 / 29 / 30 / 19 | 30 / 19 / 26 / 30 / 19 |
+
+  The tallest layouts (Islands, Terraces) fill the frame's height and stay at 15–19 px; Zoom (1.35–1.8×) is there for
+  them. For comparison, a phone on its side at 915×412 (unchanged) draws 19 / 13 / 21 / 19 / 12 px in 3D Classic. Every other size is unchanged: the HUD, status, toolbar, board-area and every control's box and the tile size on
+  the title, layout picker, five boards, pause and settings, in 3D Classic, 3D Tilted and flat, Android on and off, are
+  identical to `main` at 412×915, 915×412, 1280×800 and 1440×900.
+- **Not changed:** the first deal's tip "tap Zoom, or turn your phone sideways, for bigger tiles" still shows when tiles
+  are under 30 px, also in this sideways frame (copy left as is). The pause card at 863×256 shows the clock and its five
+  buttons; its "Replay this deal" / "Copy link" row is reached by scrolling the card's body, as before. Settings and the
+  other dialogs scroll as before.
+- **Tests:** new `tests/short-landscape.test.mjs` (6 tests: 3D Classic, 3D Tilted and flat, each with the Android insets
+  on and off) at 863×256 and 844×300: on the title, layout picker, five boards (with and without the first-game card),
+  pause and settings, every control is inside the frame, no two overlap, HUD and tool buttons are at least 40 px in
+  both dimensions, Android controls keep 32 px and tiles 24 px from the side edges; the board area takes the full
+  height, no bar covers it, every tile lies inside it, tiles are at least 15 px wide and fill at least 75% of its height
+  or width (the Tilted camera's perspective leaves Pyramid at 79%); with a dialog open only its controls count, and a scrolled body's controls are cut to the part shown; and 915×412 keeps the bars above and below.
