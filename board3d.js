@@ -274,7 +274,7 @@ function create(opts) {
   const geo = roundedTile(UW - GAP, TH, UD - GAP, RAD, opts.mobile ? 3 : 4);
   let mesh = null, n = 0, aFace = null, aState = null, base = [];
   const bounds = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: TH };
-  const view = { w: 1, h: 1, dpr: 1, zoom: 1, panX: 0, panY: 0, pitch: 24, yaw: 9, mode: 'classic' };
+  const view = { w: 1, h: 1, dpr: 1, zoom: 1, panX: 0, panY: 0, padX: 0, pitch: 24, yaw: 9, mode: 'classic' };
   const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpE = new T.Euler(), tmpV = new T.Vector3(), tmpS = new T.Vector3();
   const xf = []; // per-tile transform from the game: {dx, dy, dz, rot, scale}
 
@@ -385,7 +385,7 @@ function create(opts) {
   }
   function fitOrtho() {
     const pad = view.w < 520 ? 4 : 24, asp = view.w / view.h;
-    const fx = 1 - 2 * pad / view.w, fy = 1 - 2 * pad / view.h;
+    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * pad / view.h;
     let tx = 0, tz = 0, hh = 10; const cs = corners();
     for (let it = 0; it < 6; it++) {
       placeOrtho(tx, tz, hh);
@@ -404,7 +404,8 @@ function create(opts) {
     camera = view.mode === 'tilted' ? perspCam : orthoCam;
     if (camera === orthoCam) { fitOrtho(); return; }
     const pad = view.w < 520 ? 4 : 24;
-    const fx = 1 - 2 * pad / view.w, fy = 1 - 2 * pad / view.h;
+    // view.padX: a wider side margin (CSS px), e.g. to keep tiles out of Android's Back-gesture strips
+    const fx = 1 - 2 * Math.max(pad, view.padX || 0) / view.w, fy = 1 - 2 * pad / view.h;
     const target = new T.Vector3(0, bounds.maxY * 0.3, 0); let dist = 20;
     const cs = corners(); const right = new T.Vector3(), up = new T.Vector3();
     const tanH = Math.tan(camera.fov * Math.PI / 360);

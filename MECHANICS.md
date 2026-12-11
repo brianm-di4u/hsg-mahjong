@@ -99,6 +99,10 @@ Settings and stats are separate objects (`SETTINGS`, `STATS`). `history` entries
   `F` toggle free-tile highlight, `Z` zoom, `P` pause, `N` new game, `Esc` back/menu, `?` help. Toolbar buttons are
   real `<button>`s in Tab order.
 - **Announcements:** a polite `aria-live` region speaks selections, matches, hints and stuck/win states.
+- **Android Back (2026-12-10):** on Android, buttons and tiles keep 32 px from the side edges (the Back-gesture strips).
+  While a game is live (playing or stuck) a press adds one history entry; the first Back closes an open dialog (the pause
+  card resumes, as `Esc` does) or saves, pauses and says "Go back again to leave the game."; the next Back leaves.
+  The title screen, the layout picker and a cleared board drop the entry.
 
 ## 6. Rendering
 - **One `<canvas>`** for the table and tiles, sized to CSS pixels × `devicePixelRatio`. UI (HUD, toolbar,
@@ -201,3 +205,4 @@ If storage throws or is missing, the game keeps everything in memory and says "S
 | `newGame({layout, seed, daily, date})` | start a game; returns summary |
 | `act(name, ...args)` | `'click', i` (as a tap), `'match', a, b`, `'hint'`, `'shuffle'`, `'undo'`, `'redo'`, `'solveStep'` (play the plan's next pair), `'solveTo', n` (play plan pairs until `n` tiles remain), `'key', k` (simulate a key), `'stuck'` (force a stuck board for tests), `'verifyDeals', layout, count` (count solvable deals by replaying their construction plan), `'tileCenter', i` (CSS px center for pointer tests), `'zoom', on`, `'animAt', ms|'now'|null` (freeze the animation clock for mid-effect screenshots), `'composition', layout, seed` (face counts of a deal), `'solverCheck', layout, n`, `'contrast'`, `'faceMeta'`, `'advance', ms` (move the game clock), `'tileAt', x, y, tol` (what a tap at client x, y picks), `'screenCenter', i` (board-local centre), `'cursor', i` (place the keyboard cursor) |
 | `pause()` / `resume()` | pause/resume the timer (also shows the pause overlay) |
+| `backGuard(opts)` | Android Back guard: `{android, armed, onEntry, live, arms, caught}`. `opts.android` (bool) turns the Android behaviour (guard, `html.android` edge insets, board side margin) on or off; `opts.arm` arms at once if a game is live |
