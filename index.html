@@ -258,6 +258,18 @@ input[type=range]{width:160px;height:44px;accent-color:var(--color-primary)}
   .panel .body{padding:var(--space-3) var(--space-4)}
 }
 @media (prefers-reduced-motion:reduce){.toast,.banner,.combo{transition:none}}
+/* Android's Back gesture is a swipe in from either side edge (24 dp by default, ~32 dp at high sensitivity; a CSS px is a dp
+   there). A tap that drifts inside that strip is read as Back and leaves the page, so on Android no button starts in it: the
+   bars still reach the edge, only their buttons move in (the board keeps its tiles out of the strips in layoutBoard).
+   iOS and desktop keep their layout. */
+html.android{--edge-guard:32px}
+html.android .topbar,html.android .hud{padding-left:max(var(--space-3),var(--edge-guard));padding-right:max(var(--space-3),var(--edge-guard))}
+html.android .toolbar{padding-left:max(var(--space-3),var(--edge-guard));padding-right:max(var(--space-3),var(--edge-guard))}
+html.android .levelbar,html.android .cards{padding-left:max(var(--space-5),var(--edge-guard));padding-right:max(var(--space-5),var(--edge-guard))}
+html.android .overlay{padding-left:max(var(--space-4),var(--edge-guard));padding-right:max(var(--space-4),var(--edge-guard))}
+html.android .coach{width:min(440px,calc(100% - 2 * var(--edge-guard)))}
+#op-back{margin:var(--space-2) 0 0;text-align:center;font-weight:700}
+#op-back:empty{display:none}
 </style>
 </head>
 <body>
@@ -329,7 +341,7 @@ input[type=range]{width:160px;height:44px;accent-color:var(--color-primary)}
 <!-- Overlays -->
 <div class="overlay" id="o-pause" role="dialog" aria-modal="true" aria-labelledby="op-h"><div class="panel">
   <header><h2 id="op-h">Paused</h2></header>
-  <div class="body"><p class="big" id="op-time">0:00</p><p style="text-align:center">The clock is stopped and the board is hidden.</p>
+  <div class="body"><p class="big" id="op-time">0:00</p><p style="text-align:center">The clock is stopped and the board is hidden.</p><p id="op-back" role="status"></p>
     <div class="deal" id="op-deal"><p id="op-seed"></p><div class="seg"><button class="btn small" id="op-replay">Replay this deal</button><button class="btn small" id="op-link">Copy link</button></div><p id="op-note" role="status"></p></div></div>
   <div class="actions"><button class="btn primary" id="op-resume">Resume</button><button class="btn" id="op-new">New game</button><button class="btn" id="op-help">How to Play</button><button class="btn" id="op-settings">Settings</button><button class="btn" id="op-title">Title screen</button></div>
 </div></div>
@@ -986,6 +998,13 @@ const ENGINE = (() => {
 const E = ENGINE;
 const $ = (id) => document.getElementById(id);
 const TEST = !!window.__TEST__;
+// Android browsers turn a swipe in from either side edge into Back (see html.android --edge-guard and the Back guard).
+const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
+let androidEdges = IS_ANDROID; // the test hook backGuard({android}) turns this on and off
+document.documentElement.classList.toggle('android', IS_ANDROID); // keeps buttons out of the Back-gesture edge strips (CSS --edge-guard)
+const BG = { android: IS_ANDROID, armed: false, skip: 0, arms: 0, caught: 0 }; // the Android Back guard (see armBackGuard)
+// On Android the board keeps every tile this far (CSS px) from the side edges, out of the Back-gesture strips.
+const edgeGuardX = () => (androidEdges ? 32 : 0);
 
 // ===================== tile names and facts (research/town-content.md) =====================
 const SUITS = [
@@ -2820,6 +2839,7 @@ function drawWinPreview() {
 }
 function win() {
   S.status = 'won';
+  disarmBackGuard(); // a cleared board has nothing left to lose, so Back leaves at once
   freshenStats();
   const par = parMs(LAYOUT), timeBonus = Math.max(0, Math.round(TIME_BONUS_MAX * (1 - S.elapsedMs / (TIME_BONUS_PARS * par))));
   const noHelp = !S.hints && !S.shuffles && !S.undos ? lv().noHelp : 0;
@@ -3002,14 +3022,14 @@ function layoutBoard3D() {
   // Classic: oblique orthographic (square board, stacks offset up-left). Tilted: a narrow perspective camera from
   // the south-east. Top-down: the same perspective camera almost straight down.
   const cam = cameraMode(), portrait = cssW < cssH;
-  R3.setView({ zoom: 1, panX: 0, panY: 0, mode: cam === 'classic' ? 'classic' : 'tilted', pitch: cam === 'top' ? 2 : portrait ? 13 : 22, yaw: cam === 'top' ? 0 : portrait ? 6 : 9 });
+  R3.setView({ zoom: 1, panX: 0, panY: 0, padX: edgeGuardX(), mode: cam === 'classic' ? 'classic' : 'tilted', pitch: cam === 'top' ? 2 : portrait ? 13 : 22, yaw: cam === 'top' ? 0 : portrait ? 6 : 9 });
   const fitPx = R3.tilePx();
   let k = 1;
   if (view.zoom) {
-    const bp = R3.boardPx(), pad = cssW < 520 ? 8 : 20;
+    const bp = R3.boardPx(), pad = cssW < 520 ? 8 : 20, padX = Math.max(pad, edgeGuardX());
     k = Math.max(1.35, Math.min(1.8, 110 / fitPx));
     if (portrait) k = Math.max(k, Math.min(2.6, (cssH - pad * 2) / bp.h, 120 / fitPx)); // on a phone, fill the height too
-    const maxX = Math.max(0, (bp.w * k - cssW) / 2 + pad), maxY = Math.max(0, (bp.h * k - cssH) / 2 + pad);
+    const maxX = Math.max(0, (bp.w * k - cssW) / 2 + padX), maxY = Math.max(0, (bp.h * k - cssH) / 2 + pad);
     view.panX = Math.max(-maxX, Math.min(maxX, view.panX)); view.panY = Math.max(-maxY, Math.min(maxY, view.panY));
   } else { view.panX = 0; view.panY = 0; }
   R3.setView({ zoom: k, panX: view.panX, panY: view.panY });
@@ -3169,8 +3189,8 @@ function layoutBoard() {
   view.cssW = cssW; view.cssH = cssH; view.dpr = dpr;
   // fit: bounds scale linearly with W
   const b1 = boundsFor(100, 130, 17);
-  const pad = cssW < 520 ? 8 : 20;
-  let W = Math.min((cssW - pad * 2) / (b1.x1 - b1.x0) * 100, (cssH - pad * 2) / (b1.y1 - b1.y0) * 100);
+  const pad = cssW < 520 ? 8 : 20, padX = Math.max(pad, edgeGuardX());
+  let W = Math.min((cssW - padX * 2) / (b1.x1 - b1.x0) * 100, (cssH - pad * 2) / (b1.y1 - b1.y0) * 100);
   W = Math.max(14, Math.min(W, 92));
   if (view.zoom) W = Math.min(W * 1.8, 110);
   W = Math.floor(W);
@@ -3179,7 +3199,7 @@ function layoutBoard() {
   const b = boundsFor(W, H, D);
   const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   if (view.zoom) {
-    const maxX = Math.max(0, (bw - cssW) / 2 + pad), maxY = Math.max(0, (bh - cssH) / 2 + pad);
+    const maxX = Math.max(0, (bw - cssW) / 2 + padX), maxY = Math.max(0, (bh - cssH) / 2 + pad);
     view.panX = Math.max(-maxX, Math.min(maxX, view.panX)); view.panY = Math.max(-maxY, Math.min(maxY, view.panY));
   } else { view.panX = 0; view.panY = 0; }
   view.ox = Math.round((cssW - bw) / 2 - b.x0 + view.panX); view.oy = Math.round((cssH - bh) / 2 - b.y0 + view.panY);
@@ -3500,7 +3520,7 @@ function dailyCalendarHtml() {
   return h + '</div>';
 }
 function showScene(name) {
-  scene = name; if (name !== 'game') hideCoach();
+  scene = name; if (name !== 'game') { hideCoach(); disarmBackGuard(); }
   AUDIO.setMood(name === 'game' ? (S && S.status === 'won' ? 'win' : 'play') : 'title');
   for (const el of document.querySelectorAll('.screen')) el.classList.toggle('on', el.id === 's-' + name);
   if (name === 'title') { syncDailyButton(); drawTitleArt(); $('b-continue').hidden = !(store.get('bhm.game.v1', null) || (S && (S.status === 'playing' || S.status === 'stuck'))); }
@@ -3509,7 +3529,7 @@ function showScene(name) {
   if (name === 'game') { requestAnimationFrame(() => { layoutBoard(); markDirty(); }); }
 }
 function anyOverlay() { return !!document.querySelector('.overlay.on'); }
-let overlayReturn = null;
+let overlayReturn = null, overlayClosedAt = -1e9; // overlayClosedAt: see the Android Back guard
 // While a dialog is open the page behind it, and any dialog under it, cannot be reached by Tab or a screen reader (S2-10)
 function syncInert() {
   const on = [...document.querySelectorAll('.overlay.on')], top = on[on.length - 1];
@@ -3534,7 +3554,7 @@ function openOverlay(id) {
     $('op-time').textContent = S ? fmtTime(S.elapsedMs) : '0:00';
     $('op-deal').hidden = !S || !!S.daily; // the Daily Puzzle is one shared board already
     if (S) $('op-seed').textContent = LAYOUT.name + ' · ' + lv().name + ' · seed ' + S.seed;
-    $('op-note').textContent = '';
+    $('op-note').textContent = ''; $('op-back').textContent = '';
   }
   overlayReturn = overlayReturn || document.activeElement;
   el.classList.add('on'); syncInert();
@@ -3543,7 +3563,7 @@ function openOverlay(id) {
 }
 function closeOverlay(id) {
   const el = $(id); if (!el.classList.contains('on')) return;
-  el.classList.remove('on'); syncInert();
+  el.classList.remove('on'); syncInert(); overlayClosedAt = performance.now();
   if (id === 'o-pause') { paused = false; AUDIO.setPaused(false); markDirty(); }
   if (anyOverlay()) { const on = document.querySelectorAll('.overlay.on'), f = on[on.length - 1].querySelector('.actions .btn, button'); if (f) f.focus({ preventScroll: true }); } // back to the dialog underneath
   else { const r = overlayReturn; overlayReturn = null; if (r && r.focus && document.body.contains(r)) r.focus({ preventScroll: true }); else if (scene === 'game') canvas.focus({ preventScroll: true }); }
@@ -4192,6 +4212,45 @@ window.addEventListener('storage', (e) => {
   }
 });
 window.addEventListener('resize', () => { if (scene === 'title') drawTitleArt(); if (scene === 'layouts') drawLayoutsArt(); if (G) { layoutBoard(); markDirty(); } });
+// --- Android Back guard ---
+// Android's Back (an edge swipe or the Back key) leaves the page, and on a tab's first page it closes the tab, so a stray swipe
+// would end a game in progress. While a game is live the page keeps one extra history entry: the first Back lands on it,
+// closes an open dialog or pauses the game and says how to leave, and the next Back leaves as usual. The entry is pushed
+// from a press (Chrome skips entries pushed without one) and is never put back on its own, so the guard costs at most one
+// extra Back.
+function onGuardEntry() { try { return !!(history.state && history.state.hsgGuard); } catch (e) { return false; } }
+function backGuardLive() { return BG.android && scene === 'game' && !!S && (S.status === 'playing' || S.status === 'stuck'); }
+function armBackGuard() {
+  if (BG.armed || !backGuardLive()) return;
+  try { history.pushState({ hsgGuard: 1 }, ''); BG.armed = true; BG.arms++; } catch (e) { /* history locked (sandboxed frame) */ }
+}
+function disarmBackGuard() {
+  if (!BG.armed) return;
+  BG.armed = false;
+  // Step off the entry so the next Back leaves at once instead of landing on a guard that no longer guards anything.
+  if (onGuardEntry()) { BG.skip++; try { history.back(); } catch (e) { BG.skip--; } }
+}
+// after the press's own handler, so the layout card that deals a board arms the board it opens
+for (const ev of ['pointerup', 'click', 'keydown']) document.addEventListener(ev, () => { if (BG.android && !BG.armed) setTimeout(armBackGuard, 0); }, { passive: true, capture: true });
+window.addEventListener('popstate', () => {
+  const was = BG.armed;
+  BG.armed = onGuardEntry();
+  if (BG.skip) { BG.skip--; return; }
+  if (!was || BG.armed) return;
+  BG.caught++;
+  ptr.id = null; coast = null; pinch.clear(); pinchD0 = 0; // a pan or pinch the swipe began ends here
+  const top = [...document.querySelectorAll('.overlay.on')].pop();
+  if (top && top.id === 'o-pause') { resumeGame(); return; } // Back closes a dialog first, as Esc does
+  if (top && top.id !== 'o-win' && top.id !== 'o-stuck') { closeOverlay(top.id); return; }
+  if (performance.now() - overlayClosedAt < 700) return; // Android hands the swipe's first touch to the page before taking it as Back, and on a dialog's buttons that touch may already have closed it
+  if (!backGuardLive()) return;
+  saveGame();
+  pauseGame(); // the clock stops while the player decides
+  const msg = 'Go back again to leave the game.';
+  if ($('o-pause').classList.contains('on')) $('op-back').textContent = msg;
+  toast(msg);
+});
+window.addEventListener('pageshow', () => { BG.armed = onGuardEntry(); BG.skip = 0; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && scene === 'title') startTitleSteam(); lastTick = performance.now(); AUDIO.setActive(!document.hidden); if (document.hidden) saveGame(); });
 const onScheme = () => { if (SETTINGS.theme === 'auto') applyTheme(); };
 if (mqDark.addEventListener) mqDark.addEventListener('change', onScheme);
@@ -4225,6 +4284,16 @@ window.__game = {
   goals() { return JSON.parse(JSON.stringify(STATS.goals)); },
   pause() { pauseGame(); return true; },
   resume() { resumeGame(); return true; },
+  // Android Back guard (see armBackGuard). {android:true|false} turns the Android behaviour (guard and edge insets) on or off for tests.
+  backGuard(o) {
+    if (o && typeof o.android === 'boolean') {
+      BG.android = androidEdges = o.android; document.documentElement.classList.toggle('android', o.android);
+      if (!o.android) disarmBackGuard();
+      if (G) { layoutBoard(); markDirty(); }
+    }
+    if (o && o.arm) armBackGuard();
+    return { android: BG.android, armed: BG.armed, onEntry: onGuardEntry(), live: backGuardLive(), arms: BG.arms, caught: BG.caught };
+  },
   act(name, ...a) {
     switch (name) {
       case 'click': return selectTile(a[0]);

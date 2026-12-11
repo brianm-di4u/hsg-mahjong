@@ -177,3 +177,40 @@ The day and night table backdrops and the title painting were repainted. The new
 VISUAL-REPORT.md refer to the previous art.
 
 `npm test`: 85/85 passed.
+
+## Fix: Android Back gesture could leave the game (2026-12-10)
+
+- **Cause.** Android's gesture navigation reads a touch that starts in the outer ~24 dp of the left or right edge and
+  moves inward as Back (1 CSS px = 1 dp in Android Chrome). Several controls sat inside that strip: the layout picker's
+  "Back to title" button and the HUD's Menu and Pause buttons (8 px from the edge at every size), the outer toolbar
+  tools on a phone held upright (Hint and Zoom, 8 px), the dialog Close buttons (21 px) and the Settings rows (25 px).
+  On a phone held upright the outer tiles of the board sat 9–21 px in (flat tiles). A sloppy tap there, or a drag that
+  started there, left the page, and on the tab's first page it closed the tab. iPhone has no side-edge Back gesture.
+- **What changed (`index.html`, `board3d.js`):**
+  - `IS_ANDROID` (user agent) sets `html.android` at startup. Every layout change below is scoped to it, so iOS and
+    desktop pixels and screenshot baselines do not move.
+  - `html.android { --edge-guard: 32px }`: the layout picker's top bar, the HUD, the toolbar, the difficulty and seed
+    rows, the layout cards and the dialogs (overlay padding) keep their buttons ≥ 32 px from both side edges. The bars
+    still reach the edges; only their contents move in.
+  - The board keeps every tile ≥ 32 px from both side edges on Android: the flat layout's side margin
+    (`layoutBoard`) and the 3D camera fit (`board3d.js` `view.padX`, set by `layoutBoard3D`) use 32 px instead of
+    8 / 4 px. Zoomed pan limits use the same margin, so a panned board's outer column can be brought 32 px in.
+    Measured at 412×915 (Android): flat tiles 9–13 px → 32–37 px from the left, 15–24 px → 39–46 px from the right;
+    3D tiles now 46–64 px in. Landscape boards (915×412, 863×256) were already far from the edges and do not move.
+  - **Back guard (Android only, while a game is playing or stuck).** A press (`pointerup`/`click`/`keydown`) pushes one
+    `{hsgGuard: 1}` history entry. The first Back lands on it: it ends any pan or pinch, closes an open dialog (the
+    pause card resumes, as `Esc` does; the stuck and win cards stay), does nothing more if a dialog closed in the last
+    700 ms (the swipe's first touch closed it), and otherwise saves, pauses (the clock stops and the pause card opens)
+    and says "Go back again to leave the game." on the pause card and in a toast. It is not pushed again, so the next
+    Back leaves. The title screen, the layout picker and a cleared board step off the entry, so it never lingers.
+  - Test hook `window.__game.backGuard(opts)` (MECHANICS §10).
+  - Canvas context loss: not changed. The 3D board already handles `webglcontextlost` (it falls back to flat tiles),
+    as the brief asked, and nothing showed the flat renderer losing its context.
+- **Tests:** new `tests/android-edge.test.mjs` (5 tests): controls and tiles clear the strips at 412×915, 915×412 and
+  863×256 on the title, layout picker, board, pause and settings, in 3D and flat, and the board widens again off Android;
+  one Back caught (game paused, saved and intact, notice shown), Back closes the pause card, the next Back leaves; a
+  Back right after a dialog closed is ignored; the guard does not arm on the title or the layout picker and is dropped
+  on the title and after a win.
+- **Not changed (seen while measuring):** at 863×256, the site's landscape player frame, the HUD, status strip and
+  toolbar leave the board about 90 px tall, so its tiles are drawn about 8–14 px wide. That is a layout question for
+  that frame, outside this fix.
