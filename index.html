@@ -291,6 +291,11 @@ html.android .coach{width:min(440px,calc(100% - 2 * var(--edge-guard)))}
   #s-game .toolbar{grid-area:tools;display:grid;grid-template-columns:repeat(2,58px);align-content:center;gap:6px;padding:8px calc(8px + env(safe-area-inset-right)) 8px 8px;box-shadow:-2px 0 0 var(--brass)}
   html.android #s-game .toolbar{padding-right:max(8px,var(--edge-guard))}
   #s-game .tool{max-width:none;min-height:54px}
+  /* the first-game card as on a phone (C4-08): it takes less of the board; its buttons keep their 44 px height */
+  #s-game .coach{bottom:6px;padding:var(--space-2) var(--space-3);font-size:.78rem;line-height:1.25}
+  #s-game .coach p{margin:0 0 var(--space-1)}
+  #s-game .coach .coachbtns{gap:var(--space-2)}
+  #s-game .coach .btn.small{padding:0 var(--space-3);font-size:.85rem}
 }
 #op-back{margin:var(--space-2) 0 0;text-align:center;font-weight:700}
 #op-back:empty{display:none}
