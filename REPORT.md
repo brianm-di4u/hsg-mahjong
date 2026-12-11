@@ -196,7 +196,7 @@ VISUAL-REPORT.md refer to the previous art.
     (`layoutBoard`) and the 3D camera fit (`board3d.js` `view.padX`, set by `layoutBoard3D`) use 32 px instead of
     8 / 4 px. Zoomed pan limits use the same margin, so a panned board's outer column can be brought 32 px in.
     Measured at 412×915 (Android): flat tiles 9–13 px → 32–37 px from the left, 15–24 px → 39–46 px from the right;
-    3D tiles now 46–64 px in. Landscape boards (915×412, 863×256) were already far from the edges and do not move.
+    3D tiles 17–41 px → 43–64 px from either edge. Landscape boards (915×412, 863×256) were already far from the edges and do not move.
   - **Back guard (Android only, while a game is playing or stuck).** A press (`pointerup`/`click`/`keydown`) pushes one
     `{hsgGuard: 1}` history entry. The first Back lands on it: it ends any pan or pinch, closes an open dialog (the
     pause card resumes, as `Esc` does; the stuck and win cards stay), does nothing more if a dialog closed in the last
