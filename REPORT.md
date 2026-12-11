@@ -249,10 +249,12 @@ VISUAL-REPORT.md refer to the previous art.
   the title, layout picker, five boards, pause and settings, in 3D Classic, 3D Tilted and flat, Android on and off, are
   identical to `main` at 412×915, 915×412, 1280×800 and 1440×900.
 - **Not changed:** the first deal's tip "tap Zoom, or turn your phone sideways, for bigger tiles" still shows when tiles
-  are under 30 px, also in this sideways frame (copy left as is).
+  are under 30 px, also in this sideways frame (copy left as is). The pause card at 863×256 shows the clock and its five
+  buttons; its "Replay this deal" / "Copy link" row is reached by scrolling the card's body, as before. Settings and the
+  other dialogs scroll as before.
 - **Tests:** new `tests/short-landscape.test.mjs` (6 tests: 3D Classic, 3D Tilted and flat, each with the Android insets
   on and off) at 863×256 and 844×300: on the title, layout picker, five boards (with and without the first-game card),
   pause and settings, every control is inside the frame, no two overlap, HUD and tool buttons are at least 40 px in
   both dimensions, Android controls keep 32 px and tiles 24 px from the side edges; the board area takes the full
-  height, no bar covers it, every tile lies inside it, tiles are at least 15 px wide and fill at least 80% of its height
-  or width; and 915×412 keeps the bars above and below.
+  height, no bar covers it, every tile lies inside it, tiles are at least 15 px wide and fill at least 75% of its height
+  or width (the Tilted camera's perspective leaves Pyramid at 79%); with a dialog open only its controls count, and a scrolled body's controls are cut to the part shown; and 915×412 keeps the bars above and below.

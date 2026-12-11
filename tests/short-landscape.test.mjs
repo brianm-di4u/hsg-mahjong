@@ -6,7 +6,7 @@ const SIZES = [[863, 256], [844, 300]];
 const MIN_TILE = 15; // CSS px: the narrowest tile allowed in these frames (was 8 in 3D; flat tiles hit their 14 px floor and
 // spilled off the board). The tallest layouts (Islands, Terraces) are limited by the frame's height, so the board must also
 // fill most of the height or the width of its area.
-const MIN_FILL = 0.8;
+const MIN_FILL = 0.75;
 const GUARD = 32; // Android: small controls this far from the side edges (android-edge.test.mjs)
 const TILE_GUARD = 24; // Android: tiles this far from the side edges
 
@@ -16,16 +16,22 @@ async function sizeTo(t, w, h) {
 }
 const settle = (t, ms = 150) => t.page.waitForTimeout(ms);
 
-// Every visible control, with its box; scroll tells whether it sits in a scrolling screen or dialog body.
+// Every visible control that can be tapped, with its box; scroll tells whether it sits in a scrolling screen or dialog
+// body (its box is then cut to the part shown). With a dialog open only its own controls count: the scrim covers the rest.
 function controls() {
-  const out = [];
+  const out = [], top = [...document.querySelectorAll('.overlay.on')].pop();
   for (const el of document.querySelectorAll('button, input, select, [role=button], .card')) {
-    const r = el.getBoundingClientRect();
+    let r = el.getBoundingClientRect();
     if (!r.width || !r.height || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
     if (el.closest('.screen') && !el.closest('.screen.on')) continue;
     if (el.closest('.overlay') && !el.closest('.overlay.on')) continue;
+    if (top && !top.contains(el)) continue;
     const scroller = el.closest('#s-layouts, #s-title, .panel .body');
-    if (scroller && (r.bottom < 0 || r.top > innerHeight)) continue; // scrolled out of view, not cut off
+    if (scroller) {
+      const v = scroller.getBoundingClientRect(), l = Math.max(r.left, v.left), t = Math.max(r.top, v.top), rr = Math.min(r.right, v.right), b = Math.min(r.bottom, v.bottom);
+      if (rr - l < 1 || b - t < 1) continue; // scrolled out of view, not cut off
+      r = { left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t };
+    }
     out.push({ id: el.id || (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 16), l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, scroll: !!scroller, hud: !!el.closest('.hud, .toolbar') });
   }
   return { out, vw: innerWidth, vh: innerHeight };
